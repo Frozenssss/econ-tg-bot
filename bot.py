@@ -1621,6 +1621,23 @@ async def _serve_health():
     print("HTTP health on :" + os.getenv("PORT", "7860"))
 
 
+async def _keep_alive():
+    """Самопинг публичного URL: не даёт бесплатному инстансу Render заснуть."""
+    url = (os.getenv("RENDER_EXTERNAL_URL") or os.getenv("PUBLIC_URL") or "").rstrip("/")
+    if not url:
+        return
+    import aiohttp
+
+    async with aiohttp.ClientSession() as session:
+        while True:
+            await asyncio.sleep(240)
+            try:
+                async with session.get(url + "/health", timeout=20) as r:
+                    await r.read()
+            except Exception:
+                pass
+
+
 async def main():
     if not TOKEN:
         raise SystemExit(
@@ -1628,6 +1645,7 @@ async def main():
         )
     if os.getenv("PORT"):
         await _serve_health()
+    asyncio.create_task(_keep_alive())
     proxy = os.getenv("PROXY", "").strip()
     session = None
     if proxy:
