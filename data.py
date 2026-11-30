@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Каталоги, цены и тексты игры."""
+"""Каталоги, цены и тексты игры. Валюта — доллары ($)."""
 
 START_MONEY = 1000
 TRANSFER_LIMIT_DAY = 50_000
@@ -26,38 +26,43 @@ RULES = (
 
 # type: car / house / yacht / plane / phone / heli
 ITEMS = {
-    # машины
-    "car_1": {"name": "Лада Калина", "price": 5_000, "type": "car"},
-    "car_2": {"name": "Ford Focus", "price": 25_000, "type": "car"},
-    "car_3": {"name": "BMW M5", "price": 180_000, "type": "car"},
-    "car_4": {"name": "Mercedes AMG GT", "price": 600_000, "type": "car"},
-    "car_5": {"name": "Porsche 911 Turbo", "price": 1_200_000, "type": "car"},
-    "car_6": {"name": "Lamborghini Aventador", "price": 2_400_000, "type": "car"},
-    # дома
+    # машины — реальные модели
+    "car_1": {"name": "Lada Vesta", "price": 12_000, "type": "car"},
+    "car_2": {"name": "Toyota Camry", "price": 35_000, "type": "car"},
+    "car_3": {"name": "BMW 5 Series", "price": 120_000, "type": "car"},
+    "car_4": {"name": "Mercedes-Benz E-Class", "price": 180_000, "type": "car"},
+    "car_5": {"name": "Audi Q7", "price": 260_000, "type": "car"},
+    "car_6": {"name": "Porsche 911 Turbo S", "price": 900_000, "type": "car"},
+    "car_7": {"name": "Lamborghini Huracán", "price": 2_400_000, "type": "car"},
+    "car_8": {"name": "Rolls-Royce Ghost", "price": 4_500_000, "type": "car"},
+    # дома и квартиры
     "house_1": {"name": "Квартира-студия", "price": 40_000, "type": "house"},
     "house_2": {"name": "Дом в пригороде", "price": 150_000, "type": "house"},
-    "house_3": {"name": "Пентхаус", "price": 800_000, "type": "house"},
-    "house_4": {"name": "Особняк в центре", "price": 3_000_000, "type": "house"},
-    "house_5": {"name": "Загородная резиденция", "price": 10_000_000, "type": "house"},
-    # яхты
-    "yacht_1": {"name": "Катамаран", "price": 300_000, "type": "yacht"},
-    "yacht_2": {"name": "Яхта Princess", "price": 1_500_000, "type": "yacht"},
-    "yacht_3": {"name": "Мегаяхта 60м", "price": 6_000_000, "type": "yacht"},
-    "yacht_4": {"name": "Круизный лайнер", "price": 25_000_000, "type": "yacht"},
+    "house_3": {"name": "Пентхаус в центре", "price": 800_000, "type": "house"},
+    "house_4": {"name": "Особняк с бассейном", "price": 3_000_000, "type": "house"},
+    "house_5": {"name": "Резиденция на Рублёвке", "price": 10_000_000, "type": "house"},
+    # яхты — реальные бренды
+    "yacht_1": {"name": "Bayliner VR5", "price": 300_000, "type": "yacht"},
+    "yacht_2": {"name": "Princess F45", "price": 1_500_000, "type": "yacht"},
+    "yacht_3": {"name": "Sunseeker Predator 75", "price": 6_000_000, "type": "yacht"},
+    "yacht_4": {"name": "Azimut Grande 32M", "price": 25_000_000, "type": "yacht"},
+    "yacht_5": {"name": "Benetti 108 Tradition", "price": 60_000_000, "type": "yacht"},
     # самолёты
-    "plane_1": {"name": "Цесна 172", "price": 900_000, "type": "plane"},
-    "plane_2": {"name": "Бизнес-джет Embraer", "price": 5_000_000, "type": "plane"},
-    "plane_3": {"name": "Гольфстрим G650", "price": 25_000_000, "type": "plane"},
-    "plane_4": {"name": "Boeing 737 частный", "price": 80_000_000, "type": "plane"},
+    "plane_1": {"name": "Cessna 172 Skyhawk", "price": 900_000, "type": "plane"},
+    "plane_2": {"name": "Cirrus SR22", "price": 2_200_000, "type": "plane"},
+    "plane_3": {"name": "Embraer Phenom 300", "price": 25_000_000, "type": "plane"},
+    "plane_4": {"name": "Gulfstream G650", "price": 80_000_000, "type": "plane"},
+    "plane_5": {"name": "Boeing BBJ 737", "price": 150_000_000, "type": "plane"},
     # телефоны
-    "phone_1": {"name": "Кнопочный Nokia", "price": 1_500, "type": "phone"},
-    "phone_2": {"name": "Xiaomi Redmi", "price": 18_000, "type": "phone"},
+    "phone_1": {"name": "Nokia 3310", "price": 1_500, "type": "phone"},
+    "phone_2": {"name": "Xiaomi Redmi Note", "price": 18_000, "type": "phone"},
     "phone_3": {"name": "iPhone 16", "price": 120_000, "type": "phone"},
-    "phone_4": {"name": "iPhone Pro Max 1ТБ", "price": 300_000, "type": "phone"},
+    "phone_4": {"name": "Samsung Galaxy S25 Ultra", "price": 160_000, "type": "phone"},
     # вертолёты
     "heli_1": {"name": "Robinson R44", "price": 700_000, "type": "heli"},
-    "heli_2": {"name": "Airbus H125", "price": 2_500_000, "type": "heli"},
-    "heli_3": {"name": "Ми-8 VIP", "price": 9_000_000, "type": "heli"},
+    "heli_2": {"name": "Bell 407", "price": 2_500_000, "type": "heli"},
+    "heli_3": {"name": "Airbus H125", "price": 5_000_000, "type": "heli"},
+    "heli_4": {"name": "Ми-8 VIP", "price": 9_000_000, "type": "heli"},
 }
 
 BIZ = {
@@ -77,14 +82,13 @@ CASES = {
                          ("btc", 0.0005, 0.004, "btc"), ("item", "car_2", 1, "car")]},
     "legend": {"name": "Легендарный кейс", "price": 150_000,
                "rewards": [("money", 0, 30000, "broke"), ("money", 30000, 250000, "ok"),
-                           ("btc", 0.002, 0.02, "btc"), ("item", "car_5", 1, "car"),
-                           ("item", "yacht_1", 1, "yacht")]},
+                           ("btc", 0.002, 0.02, "btc"), ("item", "car_6", 1, "car"),
+                           ("item", "yacht_2", 1, "yacht")]},
 }
 
 BUSINESSES = BIZ
 CASES_LIST = CASES
 
-# улучшения: ключ -> (название, цена базы, что даёт)
 UPGRADES = {
     "mine": {"name": "Шахта", "price": 15_000, "hint": "больше руды за копку"},
     "quarry": {"name": "Карьер", "price": 30_000, "hint": "руда каждые 30 минут"},
@@ -110,7 +114,7 @@ PHRASES = [
     "Тот, кто копает, всегда найдёт руду.",
     "Казна штата помнит всех.",
     "Богатство — это не про деньги, а про количество кейсов.",
-    "Удача приходит к тем, кто жмёт /бонус.",
+    "Удача приходит к тем, кто жмёт бонус.",
 ]
 LUCK_REWARDS = [(50, 400), (100, 900), (300, 1500), (1000, 3000)]
 

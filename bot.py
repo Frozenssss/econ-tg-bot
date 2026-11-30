@@ -14,6 +14,7 @@ from aiogram.filters import Command
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 import data
+import persist
 from db import DB
 
 def _load_env(path: str = ".env"):
@@ -45,13 +46,20 @@ _load_env()
 _setup_logging()
 TOKEN = os.getenv("BOT_TOKEN", "").strip()
 ADMINS = {int(x) for x in os.getenv("ADMIN_IDS", "").replace(" ", "").split(",") if x}
-db = DB(os.getenv("DB_PATH", "game.db"))
+DB_PATH = os.getenv("DB_PATH", "game.db")
+try:
+    persist.restore(DB_PATH)
+except Exception:
+    pass
+db = DB(DB_PATH)
 router = Router()
 
 
 # ---------------- helpers ----------------
 def money(n: float) -> str:
-    return f"{int(round(n)):,}".replace(",", " ") + " ₽"
+    if abs(n) >= 1e15:
+        return f"${n:.2e}"
+    return "$" + f"{int(round(n)):,}".replace(",", " ")
 
 
 def esc(s: str) -> str:
@@ -1589,9 +1597,8 @@ async def cmd_event(m: Message):
 # ---------------- diagnostic + fallback ----------------
 @router.message()
 async def any_message(m: Message):
-    """Ловит всё, что не совпало с командами: пишем в лог и подсказываем."""
+    """Команды без слэша + лог входящих."""
     import logging
-    u = m.from_user
     logging.info(
         "UPDATE message chat=%s type=%s text=%r caption=%r",
         m.chat.id if m.chat else None,
@@ -1599,8 +1606,111 @@ async def any_message(m: Message):
         m.text,
         m.caption,
     )
-    if m.text and m.text.startswith("/"):
+    text = (m.text or "").strip()
+    if not text:
+        return
+    word = text.split(maxsplit=1)[0].lower().lstrip("/")
+    handler = ALIASES.get(word)
+    if handler is not None:
+        try:
+            await handler(m)
+        except Exception:
+            logging.exception("alias %s failed", word)
+        return
+    if text.startswith("/"):
         await m.answer("Неизвестная команда. Список: /помощь")
+
+
+# ---------------- broadcast ----------------
+@router.message(Command("рассылка"))
+async def cmd_broadcast(m: Message):
+    if not is_admin(m.from_user.id):
+        return
+    parts = (m.text or "").split(maxsplit=1)
+    if len(parts) < 2 or not parts[1].strip():
+        return await m.answer("Формат: /рассылка текст сообщения")
+    body = parts[1].strip()
+    with db.conn() as c:
+        rows = c.execute("SELECT tg_id FROM users WHERE banned=0").fetchall()
+    sent = failed = 0
+    for row in rows:
+        try:
+            await m.bot.send_message(row["tg_id"], body)
+            sent += 1
+        except Exception:
+            failed += 1
+        await asyncio.sleep(0.05)
+    await m.answer(f"📢 Рассылка: доставлено {sent}, не доставлено {failed}.")
+
+
+# ---------------- plain-text aliases ----------------
+async def _alias_hug(m):
+    await (rp("обнимает"))(m)
+
+
+async def _alias_kiss(m):
+    await (rp("целует"))(m)
+
+
+async def _alias_hit(m):
+    await (rp("бьёт"))(m)
+
+
+async def _alias_pat(m):
+    await (rp("гладит"))(m)
+
+
+ALIASES = {
+    "старт": cmd_start,
+    "б": cmd_balance, "баланс": cmd_balance, "бабки": cmd_balance,
+    "профиль": cmd_profile, "п": cmd_profile, "я": cmd_profile,
+    "помощь": cmd_help, "хелп": cmd_help, "команды": cmd_help,
+    "правила": cmd_rules,
+    "топ": cmd_top, "топопыт": cmd_top_exp, "топбиткоин": cmd_top_btc,
+    "топслова": cmd_top_words, "топчат": cmd_top_chats,
+    "магазин": cmd_shop, "купить": cmd_buy, "продать": cmd_sell,
+    "инвентарь": cmd_inv,
+    "бизнесы": cmd_biz, "бизнес": cmd_biz_action, "собрать": cmd_collect,
+    "шахта": cmd_mine_info, "копать": cmd_dig, "руда": cmd_ore,
+    "ферма": cmd_farm, "карьер": cmd_quarry, "генератор": cmd_gen,
+    "дерево": cmd_tree, "сад": cmd_garden, "зелья": cmd_potions, "зелье": cmd_potion,
+    "казино": cmd_casino, "кубики": cmd_dice, "дартс": cmd_darts,
+    "футбол": cmd_football, "боулинг": cmd_bowling, "спин": cmd_spin,
+    "ставка": cmd_bet, "трейд": cmd_trade, "шар": cmd_ball, "фраза": cmd_phrase,
+    "удача": cmd_luck, "кейсы": cmd_cases, "кейс": cmd_case,
+    "слово": cmd_word, "клан": cmd_clan, "казна": cmd_state, "ограбить": cmd_rob,
+    "брак": cmd_marry, "развод": cmd_divorce,
+    "обнять": _alias_hug, "поцеловать": _alias_kiss,
+    "ударить": _alias_hit, "погладить": _alias_pat,
+    "рассылка": cmd_broadcast, "выдать": cmd_give, "забрать": cmd_take,
+    "бан": cmd_ban, "разбан": cmd_unban, "промо": cmd_promo,
+    "ивент": cmd_event, "админ": cmd_admin,
+}
+
+# ---------------- seeded top ----------------
+SEED_TOP = [
+    ("хомак", 6.26e20),
+    ("huisos_vrot2009", 4.88e18),
+    ("крутой пацанчек", 4.83e18),
+    ("игрок", 4.50e18),
+    ("серго", 1.95e18),
+]
+
+
+def seed_top():
+    with db.conn() as c:
+        for i, (nick, amount) in enumerate(SEED_TOP, 1):
+            row = c.execute("SELECT tg_id FROM users WHERE nick=?", (nick,)).fetchone()
+            if row:
+                c.execute("UPDATE users SET money=MAX(money, ?) WHERE tg_id=?", (amount, row["tg_id"]))
+            else:
+                c.execute(
+                    "INSERT INTO users(tg_id, nick, money, created) VALUES(?,?,?,?)",
+                    (900000000 + i, nick, amount, time.time()),
+                )
+
+
+seed_top()
 
 
 # ---------------- launch ----------------
@@ -1646,6 +1756,7 @@ async def main():
     if os.getenv("PORT"):
         await _serve_health()
     asyncio.create_task(_keep_alive())
+    asyncio.create_task(persist.backup_loop(DB_PATH))
     proxy = os.getenv("PROXY", "").strip()
     session = None
     if proxy:
